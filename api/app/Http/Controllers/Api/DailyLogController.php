@@ -69,6 +69,88 @@ class DailyLogController extends Controller
         ], 201);
     }
 
+    public function favorites(Request $request): JsonResponse
+    {
+        $logs = $request->user()->dailyLogs()
+            ->where('is_favorite', true)
+            ->orderByDesc('log_date')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'logs' => $logs,
+        ]);
+    }
+
+    public function update(Request $request, DailyLog $dailyLog): JsonResponse
+    {
+        abort_if($dailyLog->user_id !== $request->user()->id, 403, 'Akses ditolak.');
+
+        $data = $this->validatePayload($request);
+        $photoPath = $dailyLog->photo_path;
+
+        if ($request->boolean('remove_photo') && $photoPath) {
+            Storage::disk('public')->delete($photoPath);
+            $photoPath = null;
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            $photoPath = $request->file('photo')->store('daily_logs', 'public');
+        }
+
+        $dailyLog->update([
+            'log_date' => $data['log_date'] ?? $dailyLog->log_date->format('Y-m-d'),
+            'stress_level' => $data['stress_level'],
+            'ate_breakfast' => $data['ate_breakfast'],
+            'ate_lunch' => $data['ate_lunch'],
+            'ate_dinner' => $data['ate_dinner'],
+            'symptoms' => $data['symptoms'],
+            'symptom_severity' => $data['symptom_severity'],
+            'triggers' => $data['triggers'],
+            'note' => $data['note'],
+            'photo_path' => $photoPath,
+        ]);
+
+        return response()->json([
+            'message' => 'Catatan berhasil diperbarui.',
+            'log' => $dailyLog->fresh(),
+        ]);
+    }
+
+    public function toggleFavorite(Request $request, DailyLog $dailyLog): JsonResponse
+    {
+        abort_if($dailyLog->user_id !== $request->user()->id, 403, 'Akses ditolak.');
+
+        $dailyLog->update([
+            'is_favorite' => !$dailyLog->is_favorite,
+        ]);
+
+        return response()->json([
+            'message' => $dailyLog->is_favorite
+                ? 'Ditambahkan ke catatan favorit.'
+                : 'Dihapus dari catatan favorit.',
+            'log' => $dailyLog->fresh(),
+        ]);
+    }
+
+    public function destroy(Request $request, DailyLog $dailyLog): JsonResponse
+    {
+        abort_if($dailyLog->user_id !== $request->user()->id, 403, 'Akses ditolak.');
+
+        if ($dailyLog->photo_path) {
+            Storage::disk('public')->delete($dailyLog->photo_path);
+        }
+
+        $dailyLog->delete();
+
+        return response()->json([
+            'message' => 'Catatan berhasil dihapus.',
+        ]);
+    }
+
     private function validatePayload(Request $request): array
     {
         $request->validate([
