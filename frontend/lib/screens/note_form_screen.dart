@@ -189,6 +189,39 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
     }
   }
 
+  Future<void> _saveNote() async {
+    setState(() => _isSaving = true);
+    try {
+      await ApiService.saveLog(
+        uuid: widget.existingLog?.uuid,
+        logDate: DateFormat('yyyy-MM-dd').format(_selectedDate),
+        stressLevel: _stressLevel,
+        ateBreakfast: _ateBreakfast,
+        ateLunch: _ateLunch,
+        ateDinner: _ateDinner,
+        symptoms: _symptoms.toList(),
+        symptomSeverity: _hasSymptom ? _severity : 0,
+        triggers: _triggers.toList(),
+        note: _noteCtrl.text,
+        photoFile: _pickedPhoto,
+        removePhoto: _removeExistingPhoto,
+      );
+      if (!mounted) return;
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushReplacementNamed(context, '/home');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dateText = DateFormat('d MMM yyyy', 'id_ID').format(_selectedDate);
@@ -598,6 +631,24 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
                   ],
                 ],
               ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: _isSaving ? null : _saveNote,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(
+                      widget.existingLog == null
+                          ? 'Simpan catatan'
+                          : 'Simpan perubahan',
+                    ),
             ),
           ],
         ),
