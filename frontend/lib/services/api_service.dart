@@ -27,8 +27,9 @@ class ApiService {
           final errors = body['errors'] as Map;
           if (errors.isNotEmpty) {
             final first = errors.values.first;
-            if (first is List && first.isNotEmpty)
+            if (first is List && first.isNotEmpty) {
               return first.first.toString();
+            }
           }
         }
         if (body['message'] != null) return body['message'].toString();
@@ -172,8 +173,11 @@ class ApiService {
 
     if (photoFile != null) {
       final bytes = await photoFile.readAsBytes();
+      final safeName = photoFile.name.contains('.')
+          ? photoFile.name
+          : 'foto_${DateTime.now().millisecondsSinceEpoch}.jpg';
       request.files.add(
-        http.MultipartFile.fromBytes('photo', bytes, filename: photoFile.name),
+        http.MultipartFile.fromBytes('photo', bytes, filename: safeName),
       );
     }
 
