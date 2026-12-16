@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -17,38 +18,127 @@ Future<void> main() async {
 class PekaApp extends StatelessWidget {
   const PekaApp({super.key});
 
-  // Ukuran layar acuan desain Figma (Android Compact).
-  static const double lebarHp = 412;
-  static const double tinggiHp = 917;
-
   @override
   Widget build(BuildContext context) {
+    final bool pakaiFrameHp =
+        kIsWeb ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+
     return MaterialApp(
       title: 'PEKA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.terang,
       builder: (context, child) {
-        return LayoutBuilder(
-          builder: (context, batas) {
-            final lebar = batas.maxWidth < lebarHp ? batas.maxWidth : lebarHp;
-            final tinggi = batas.maxHeight < tinggiHp
-                ? batas.maxHeight
-                : tinggiHp;
-            return ColoredBox(
-              color: const Color(0xFFE8E2D6),
-              child: Center(
-                child: MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(size: Size(lebar, tinggi)),
-                  child: SizedBox(
-                    width: lebar,
-                    height: tinggi,
-                    child: child ?? const SizedBox.shrink(),
+        final konten = child ?? const SizedBox.shrink();
+        if (!pakaiFrameHp) return konten;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFF1F1D1B),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: Container(
+                  width: 400,
+                  height: 850,
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF111111),
+                    borderRadius: BorderRadius.circular(46),
+                    border: Border.all(
+                      color: const Color(0xFF3A3734),
+                      width: 3,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black54,
+                        blurRadius: 30,
+                        offset: Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(36),
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        size: const Size(378, 828),
+                        padding: const EdgeInsets.only(top: 28, bottom: 12),
+                      ),
+                      child: Column(
+                        children: [
+                          // Status bar Android + kamera punch-hole
+                          Container(
+                            height: 30,
+                            color: PekaColors.krim,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  '15:05',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: PekaColors.cokelat,
+                                  ),
+                                ),
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF1A1A1A),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.signal_cellular_alt,
+                                      size: 14,
+                                      color: PekaColors.cokelat,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Icon(
+                                      Icons.wifi,
+                                      size: 14,
+                                      color: PekaColors.cokelat,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Icon(
+                                      Icons.battery_full,
+                                      size: 14,
+                                      color: PekaColors.cokelat,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(child: konten),
+                          // Navigation pill Android bawah
+                          Container(
+                            height: 18,
+                            color: PekaColors.krim,
+                            alignment: Alignment.center,
+                            child: Container(
+                              width: 110,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF9E968C),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
       },
       initialRoute: '/',
