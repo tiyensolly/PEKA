@@ -5,6 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../models/daily_log_model.dart';
 import '../services/api_service.dart';
 import '../widgets/daily_log_card.dart';
+import 'note_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -49,6 +50,60 @@ class HomeScreenState extends State<HomeScreen> {
       );
     });
     loadLogs();
+  }
+
+  Future<void> _handleFavorite(DailyLogModel log) async {
+    try {
+      await ApiService.toggleFavorite(log.uuid);
+      await loadLogs();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _handleEdit(DailyLogModel log) async {
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => NoteFormScreen(existingLog: log)),
+    );
+    if (updated == true) loadLogs();
+  }
+
+  Future<void> _handleDelete(DailyLogModel log) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: PekaColors.krim,
+        title: const Text('Hapus catatan?'),
+        content: const Text('Catatan yang dihapus tidak dapat dikembalikan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: PekaColors.bahaya),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      await ApiService.deleteLog(log.uuid);
+      await loadLogs();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
   }
 
   @override
@@ -113,8 +168,15 @@ class HomeScreenState extends State<HomeScreen> {
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
                       itemCount: _logs.length,
-                      itemBuilder: (context, index) =>
-                          DailyLogCard(log: _logs[index]),
+                      itemBuilder: (context, index) {
+                        final log = _logs[index];
+                        return DailyLogCard(
+                          log: log,
+                          onToggleFavorite: () => _handleFavorite(log),
+                          onEdit: () => _handleEdit(log),
+                          onDelete: () => _handleDelete(log),
+                        );
+                      },
                     ),
                   ),
           ),
