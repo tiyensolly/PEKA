@@ -1,0 +1,397 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+
+import '../core/theme/app_theme.dart';
+import '../models/daily_log_model.dart';
+import '../services/api_service.dart';
+import '../widgets/stress_face.dart';
+
+class NoteFormScreen extends StatefulWidget {
+  final int initialStressLevel;
+  final DailyLogModel? existingLog;
+
+  const NoteFormScreen({
+    super.key,
+    this.initialStressLevel = 3,
+    this.existingLog,
+  });
+
+  @override
+  State<NoteFormScreen> createState() => _NoteFormScreenState();
+}
+
+class _NoteFormScreenState extends State<NoteFormScreen> {
+  late int _stressLevel;
+  late DateTime _selectedDate;
+  bool _ateBreakfast = false;
+  bool _ateLunch = false;
+  bool _ateDinner = false;
+  final Set<String> _symptoms = {'Tidak ada'};
+  int _severity = 2; // 1=Ringan, 2=Sedang, 3=Berat
+  final Set<String> _triggers = {};
+  final _noteCtrl = TextEditingController();
+
+  final ImagePicker _picker = ImagePicker();
+  XFile? _pickedPhoto;
+  Uint8List? _pickedPhotoBytes;
+  bool _removeExistingPhoto = false;
+  bool _isSaving = false;
+
+  static const _symptomOptions = [
+    ('Nyeri ulu hati', Icons.local_fire_department_outlined),
+    ('Mual', Icons.sentiment_dissatisfied_outlined),
+    ('Kembung', Icons.air),
+    ('Asam naik', Icons.arrow_upward),
+    ('Perut perih', Icons.bolt_outlined),
+    ('Tidak ada', Icons.close),
+  ];
+  static const _severityOptions = [(1, 'Ringan'), (2, 'Sedang'), (3, 'Berat')];
+  static const _triggerOptions = [
+    'Hubungan',
+    'Tugas',
+    'Keuangan',
+    'Kurang tidur',
+    'Ujian',
+    'Organisasi',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final log = widget.existingLog;
+    if (log != null) {
+      _stressLevel = log.stressLevel;
+      _selectedDate = DateTime.tryParse(log.logDate) ?? DateTime.now();
+      _ateBreakfast = log.ateBreakfast;
+      _ateLunch = log.ateLunch;
+      _ateDinner = log.ateDinner;
+      _symptoms
+        ..clear()
+        ..addAll(log.symptoms.isEmpty ? ['Tidak ada'] : log.symptoms);
+      _severity = log.symptomSeverity > 0 ? log.symptomSeverity : 2;
+      _triggers.addAll(log.triggers);
+      _noteCtrl.text = log.note ?? '';
+    } else {
+      _stressLevel = widget.initialStressLevel;
+      _selectedDate = DateTime.now();
+    }
+  }
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  bool get _hasSymptom =>
+      !_symptoms.contains('Tidak ada') && _symptoms.isNotEmpty;
+
+  void _toggleSymptom(String item) {
+    setState(() {
+      if (item == 'Tidak ada') {
+        _symptoms
+          ..clear()
+          ..add('Tidak ada');
+      } else {
+        _symptoms.remove('Tidak ada');
+        if (_symptoms.contains(item)) {
+          _symptoms.remove(item);
+          if (_symptoms.isEmpty) _symptoms.add('Tidak ada');
+        } else {
+          _symptoms.add(item);
+        }
+      }
+    });
+  }
+
+  Future<void> _pickDate() async {
+    if (widget.existingLog != null) return;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2024),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _changeStressDialog() async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: PekaColors.krim,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Ubah tingkat stres',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: List.generate(5, (i) {
+                final lvl = i + 1;
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(context, lvl),
+                    child: Column(
+                      children: [
+                        StressFace(level: lvl, size: 42),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$lvl\n${StressInfo.label(lvl)}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) {
+      setState(() => _stressLevel = chosen);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dateText = DateFormat('d MMM yyyy', 'id_ID').format(_selectedDate);
+
+    return Scaffold(
+      backgroundColor: PekaColors.krim,
+      appBar: AppBar(
+        title: Text(
+          widget.existingLog == null ? 'Catat hari ini' : 'Ubah catatan',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+        child: Column(
+          children: [
+            _FormCard(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          onTap: _pickDate,
+                          child: Row(
+                            children: [
+                              const Text(
+                                'stres hari ini  •  ',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: PekaColors.cokelatTeks,
+                                ),
+                              ),
+                              Text(
+                                dateText,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: PekaColors.merahMudaTeks,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$_stressLevel - ${StressInfo.label(_stressLevel)}',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: PekaColors.cokelat,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _changeStressDialog,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: PekaColors.cokelat,
+                      side: const BorderSide(color: PekaColors.cokelat),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                    ),
+                    icon: const Text('ubah', style: TextStyle(fontSize: 12)),
+                    label: const Icon(Icons.edit_outlined, size: 14),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Sudah makan hari ini?',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Ketuk yang sudah kamu makan',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: PekaColors.cokelatTeks,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _ChoicePill(
+                        label: 'Sarapan',
+                        selected: _ateBreakfast,
+                        onTap: () =>
+                            setState(() => _ateBreakfast = !_ateBreakfast),
+                      ),
+                      _ChoicePill(
+                        label: 'Makan siang',
+                        selected: _ateLunch,
+                        onTap: () => setState(() => _ateLunch = !_ateLunch),
+                      ),
+                      _ChoicePill(
+                        label: 'Makan malam',
+                        selected: _ateDinner,
+                        onTap: () => setState(() => _ateDinner = !_ateDinner),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Keluhan lambung',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Pilih satu atau lebih, atau Tidak ada',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: PekaColors.cokelatTeks,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _symptomOptions.map((item) {
+                      final selected = _symptoms.contains(item.$1);
+                      return _ChoicePill(
+                        label: item.$1,
+                        icon: item.$2,
+                        selected: selected,
+                        onTap: () => _toggleSymptom(item.$1),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FormCard extends StatelessWidget {
+  final Widget child;
+  const _FormCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: PekaColors.beige,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ChoicePill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ChoicePill({
+    required this.label,
+    this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? PekaColors.cokelat : PekaColors.krim,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? PekaColors.cokelat : PekaColors.garis,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 14,
+                color: selected ? PekaColors.krim : PekaColors.cokelatTeks,
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: selected ? PekaColors.krim : PekaColors.cokelat,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
