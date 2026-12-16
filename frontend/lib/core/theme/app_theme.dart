@@ -42,7 +42,8 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: skema,
       scaffoldBackgroundColor: PekaColors.krim,
-      textTheme: GoogleFonts.plusJakartaSansTextTheme().apply(
+      textTheme: ThemeData.light().textTheme.apply(
+        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
         bodyColor: PekaColors.cokelat,
         displayColor: PekaColors.cokelat,
       ),
