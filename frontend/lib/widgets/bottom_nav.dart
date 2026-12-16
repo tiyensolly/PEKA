@@ -18,67 +18,79 @@ class PekaBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 82,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          Container(
-            height: 66,
-            color: PekaColors.cokelat,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _NavItem(
-                    icon: Icons.article_outlined,
-                    label: 'Beranda',
-                    active: currentIndex == 0,
-                    onTap: () => onTapTab(0),
-                  ),
-                ),
-                Expanded(
-                  child: _NavItem(
-                    icon: Icons.autorenew_rounded,
-                    label: 'Pola',
-                    active: currentIndex == 1,
-                    onTap: () => onTapTab(1),
-                  ),
-                ),
-                const SizedBox(width: 68),
-                Expanded(
-                  child: _NavItem(
-                    icon: Icons.person_outline,
-                    label: 'Profil',
-                    active: currentIndex == 2,
-                    onTap: () => onTapTab(2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 0,
-            child: GestureDetector(
-              onTap: onAddPressed,
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: PekaColors.cokelat,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: PekaColors.krim, width: 3),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 4 kolom sama lebar: [Beranda] [Pola] [Ruang +] [Profil]
+          // Titik tengah kolom ke-3 berada di 62.5% lebar layar
+          final plusLeft = constraints.maxWidth * 0.625 - 28;
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Container(
+                height: 66,
+                color: PekaColors.cokelat,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.article_outlined,
+                        label: 'Beranda',
+                        active: currentIndex == 0,
+                        onTap: () => onTapTab(0),
+                      ),
+                    ),
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.autorenew_rounded,
+                        label: 'Pola',
+                        active: currentIndex == 1,
+                        onTap: () => onTapTab(1),
+                      ),
+                    ),
+                    const Expanded(child: SizedBox.shrink()),
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.person_outline,
+                        label: 'Profil',
+                        active: currentIndex == 2,
+                        onTap: () => onTapTab(2),
+                      ),
                     ),
                   ],
                 ),
-                child: const Icon(Icons.add, color: PekaColors.krim, size: 30),
               ),
-            ),
-          ),
-        ],
+              Positioned(
+                top: 0,
+                left: plusLeft,
+                child: GestureDetector(
+                  onTap: onAddPressed,
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: PekaColors.cokelat,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: PekaColors.krim, width: 3),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.add,
+                      color: PekaColors.krim,
+                      size: 30,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

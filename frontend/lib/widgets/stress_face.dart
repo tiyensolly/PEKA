@@ -25,14 +25,38 @@ class StressFace extends StatelessWidget {
 
   const StressFace({super.key, required this.level, this.size = 42});
 
+  double _scaleFor(int lvl) {
+    switch (lvl) {
+      case 1:
+        return 1.25;
+      case 2:
+        return 2.45; // diperbesar agar sejajar dengan wajah lainnya
+      case 3:
+        return 1.15;
+      case 4:
+        return 1.15;
+      case 5:
+        return 1.30;
+      default:
+        return 1.15;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final safeLevel = level.clamp(1, 5);
-    return Image.asset(
-      'assets/images/stress_$safeLevel.png',
+    return SizedBox(
       width: size,
       height: size,
-      fit: BoxFit.contain,
+      child: ClipRect(
+        child: Transform.scale(
+          scale: _scaleFor(safeLevel),
+          child: Image.asset(
+            'assets/images/stress_$safeLevel.png',
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
     );
   }
 }

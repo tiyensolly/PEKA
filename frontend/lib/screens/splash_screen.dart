@@ -16,27 +16,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkSession();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initAndNavigate());
   }
 
-  Future<void> _checkSession() async {
-    await Future.delayed(const Duration(seconds: 2));
-    final token = await AuthStorage.getToken();
-    if (!mounted) return;
+  Future<void> _initAndNavigate() async {
+    await precacheImage(const AssetImage('assets/images/mascot.png'), context);
+    final waitSplash = Future.delayed(const Duration(seconds: 2));
 
+    final token = await AuthStorage.getToken();
+    bool valid = false;
     if (token != null && token.isNotEmpty) {
       try {
-        await ApiService.getProfile();
-        if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/home');
-        return;
+        await ApiService.getProfile().timeout(const Duration(seconds: 4));
+        valid = true;
       } catch (_) {
         await AuthStorage.clearToken();
       }
     }
 
+    await waitSplash;
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/auth');
+    Navigator.pushReplacementNamed(context, valid ? '/home' : '/auth');
   }
 
   @override
@@ -47,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PekaMascot(size: 160),
+            PekaMascot(size: 165),
             SizedBox(height: 16),
             PekaLogoText(fontSize: 34),
           ],
