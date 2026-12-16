@@ -26,16 +26,16 @@ class ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> loadProfile() async {
-    setState(() => _isLoading = true);
+    if (_user == null) {
+      setState(() => _isLoading = true);
+    }
     try {
-      final results = await Future.wait([
-        ApiService.getProfile(),
-        ApiService.getFavoriteLogs(),
-      ]);
+      final user = await ApiService.getProfile();
+      final favs = await ApiService.getFavoriteLogs();
       if (mounted) {
         setState(() {
-          _user = results[0] as UserModel;
-          _favorites = results[1] as List<DailyLogModel>;
+          _user = user;
+          _favorites = favs;
         });
       }
     } catch (e) {

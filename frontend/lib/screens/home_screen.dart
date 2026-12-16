@@ -26,7 +26,9 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> loadLogs() async {
-    setState(() => _isLoading = true);
+    if (_logs.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     try {
       final monthParam = DateFormat('yyyy-MM').format(_selectedMonth);
       final data = await ApiService.getLogs(month: monthParam);
@@ -48,6 +50,7 @@ class HomeScreenState extends State<HomeScreen> {
         _selectedMonth.year,
         _selectedMonth.month + delta,
       );
+      _logs = [];
     });
     loadLogs();
   }

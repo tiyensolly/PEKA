@@ -15,15 +15,16 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _index = 0;
+  final Set<int> _loadedTabs = {0};
 
   final _homeKey = GlobalKey<HomeScreenState>();
   final _patternKey = GlobalKey<PatternScreenState>();
   final _profileKey = GlobalKey<ProfileScreenState>();
 
-  void _refreshActiveTab(int index) {
-    if (index == 0) _homeKey.currentState?.loadLogs();
-    if (index == 1) _patternKey.currentState?.loadPattern();
-    if (index == 2) _profileKey.currentState?.loadProfile();
+  void _refreshLoadedTabs() {
+    if (_loadedTabs.contains(0)) _homeKey.currentState?.loadLogs();
+    if (_loadedTabs.contains(1)) _patternKey.currentState?.loadPattern();
+    if (_loadedTabs.contains(2)) _profileKey.currentState?.loadProfile();
   }
 
   @override
@@ -34,19 +35,25 @@ class _MainShellScreenState extends State<MainShellScreen> {
         index: _index,
         children: [
           HomeScreen(key: _homeKey),
-          PatternScreen(key: _patternKey),
-          ProfileScreen(key: _profileKey),
+          _loadedTabs.contains(1)
+              ? PatternScreen(key: _patternKey)
+              : const SizedBox.shrink(),
+          _loadedTabs.contains(2)
+              ? ProfileScreen(key: _profileKey)
+              : const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: PekaBottomNav(
         currentIndex: _index,
         onTapTab: (newIndex) {
-          setState(() => _index = newIndex);
-          _refreshActiveTab(newIndex);
+          setState(() {
+            _index = newIndex;
+            _loadedTabs.add(newIndex);
+          });
         },
         onAddPressed: () async {
           await Navigator.pushNamed(context, '/stress-picker');
-          _refreshActiveTab(_index);
+          _refreshLoadedTabs();
         },
       ),
     );
