@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/theme/app_theme.dart';
+import 'screens/auth_screen.dart';
+import 'screens/main_shell_screen.dart';
+import 'screens/note_form_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/stress_picker_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('id_ID', null);
   runApp(const PekaApp());
 }
 
@@ -17,16 +25,15 @@ class PekaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'PEKA',
-      debugShowCheckedModeBanner: false, // menyembunyikan pita DEBUG
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.terang,
-      // Di layar lebar (Chrome di laptop), aplikasi ditampilkan dalam bingkai
-      // seukuran HP. Di HP asli, ukurannya sudah lebih kecil sehingga tidak berubah.
       builder: (context, child) {
         return LayoutBuilder(
           builder: (context, batas) {
             final lebar = batas.maxWidth < lebarHp ? batas.maxWidth : lebarHp;
-            final tinggi =
-                batas.maxHeight < tinggiHp ? batas.maxHeight : tinggiHp;
+            final tinggi = batas.maxHeight < tinggiHp
+                ? batas.maxHeight
+                : tinggiHp;
             return ColoredBox(
               color: const Color(0xFFE8E2D6),
               child: Center(
@@ -44,51 +51,30 @@ class PekaApp extends StatelessWidget {
           },
         );
       },
-      home: const HalamanSementara(),
-    );
-  }
-}
-
-/// Halaman sementara untuk memastikan tema dan font berjalan.
-/// Nanti diganti dengan splash dan layar masuk.
-class HalamanSementara extends StatelessWidget {
-  const HalamanSementara({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text.rich(
-              const TextSpan(
-                children: [
-                  TextSpan(text: 'Peka'),
-                  TextSpan(
-                    text: '.',
-                    style: TextStyle(color: PekaColors.merahMuda),
-                  ),
-                ],
+      initialRoute: '/',
+      onGenerateRoute: (settings) {
+        switch (settings.name) {
+          case '/':
+            return MaterialPageRoute(builder: (_) => const SplashScreen());
+          case '/auth':
+            return MaterialPageRoute(builder: (_) => const AuthScreen());
+          case '/stress-picker':
+            return MaterialPageRoute(
+              builder: (_) => const StressPickerScreen(),
+            );
+          case '/note-form':
+            final args = settings.arguments as Map<String, dynamic>?;
+            return MaterialPageRoute(
+              builder: (_) => NoteFormScreen(
+                initialStressLevel: (args?['stressLevel'] ?? 3) as int,
               ),
-              style: AppTheme.logo(),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Pantau emosi dan keluhan pencernaan',
-              style: TextStyle(color: PekaColors.cokelatTeks),
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: 220,
-              child: FilledButton(
-                onPressed: () {},
-                child: const Text('Tes tombol'),
-              ),
-            ),
-          ],
-        ),
-      ),
+            );
+          case '/home':
+            return MaterialPageRoute(builder: (_) => const MainShellScreen());
+          default:
+            return MaterialPageRoute(builder: (_) => const SplashScreen());
+        }
+      },
     );
   }
 }
