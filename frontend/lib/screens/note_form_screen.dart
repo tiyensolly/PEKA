@@ -316,6 +316,147 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
                       );
                     }).toList(),
                   ),
+                  if (_hasSymptom) ...[
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Tingkat keluhan',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: PekaColors.cokelatTeks,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: _severityOptions.map((sev) {
+                        final selected = _severity == sev.$1;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => setState(() => _severity = sev.$1),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? PekaColors.cokelat
+                                      : PekaColors.krim,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: selected
+                                        ? PekaColors.cokelat
+                                        : PekaColors.garis,
+                                  ),
+                                ),
+                                child: Text(
+                                  sev.$2,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: selected
+                                        ? PekaColors.krim
+                                        : PekaColors.cokelat,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Text(
+                        'Pemicu stres',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        '(opsional)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PekaColors.cokelatTeks,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _triggerOptions.map((tr) {
+                      final selected = _triggers.contains(tr);
+                      return _ChoicePill(
+                        label: tr,
+                        selected: selected,
+                        onTap: () => setState(() {
+                          selected ? _triggers.remove(tr) : _triggers.add(tr);
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Text(
+                        'Catatan',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        '(opsional)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PekaColors.cokelatTeks,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Ceritakan harimu',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: PekaColors.cokelatTeks,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _noteCtrl,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      hintText: 'Tulis apa saja yang kamu rasakan...',
+                      filled: true,
+                      fillColor: PekaColors.krim,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: PekaColors.garis),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
