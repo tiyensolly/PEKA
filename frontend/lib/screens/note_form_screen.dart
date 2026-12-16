@@ -168,6 +168,27 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
     }
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1280,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      setState(() {
+        _pickedPhoto = file;
+        _pickedPhotoBytes = bytes;
+        _removeExistingPhoto = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal mengambil foto: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dateText = DateFormat('d MMM yyyy', 'id_ID').format(_selectedDate);
@@ -457,6 +478,124 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Text(
+                        'Foto',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        '(opsional)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PekaColors.cokelatTeks,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.camera),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: PekaColors.krim,
+                            foregroundColor: PekaColors.cokelat,
+                            side: const BorderSide(color: PekaColors.garis),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                          label: const Text(
+                            'Ambil foto',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.gallery),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: PekaColors.krim,
+                            foregroundColor: PekaColors.cokelat,
+                            side: const BorderSide(color: PekaColors.garis),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.photo_outlined, size: 16),
+                          label: const Text(
+                            'Pilih dari galeri',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_pickedPhotoBytes != null ||
+                      (!_removeExistingPhoto &&
+                          widget.existingLog?.photoUrl != null &&
+                          widget.existingLog!.photoUrl!.isNotEmpty)) ...[
+                    const SizedBox(height: 12),
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: _pickedPhotoBytes != null
+                              ? Image.memory(
+                                  _pickedPhotoBytes!,
+                                  width: double.infinity,
+                                  height: 170,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.network(
+                                  widget.existingLog!.photoUrl!,
+                                  width: double.infinity,
+                                  height: 170,
+                                  fit: BoxFit.cover,
+                                ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.black54,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(
+                                Icons.close,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _pickedPhoto = null;
+                                  _pickedPhotoBytes = null;
+                                  _removeExistingPhoto = true;
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
