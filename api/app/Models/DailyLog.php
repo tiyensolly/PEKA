@@ -58,7 +58,7 @@ class DailyLog extends Model
         if (!$this->photo_path) {
             return null;
         }
-        return url('storage/' . $this->photo_path);
+        return url('api/files/' . $this->photo_path);
     }
 
     public function user(): BelongsTo
