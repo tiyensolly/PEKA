@@ -34,16 +34,6 @@ class DailyLogController extends Controller
         $data = $this->validatePayload($request);
         $logDate = $data['log_date'] ?? now()->toDateString();
 
-        $exists = $request->user()->dailyLogs()
-            ->whereDate('log_date', $logDate)
-            ->exists();
-
-        if ($exists) {
-            return response()->json([
-                'message' => 'Catatan untuk tanggal ini sudah ada. Silakan ubah dari Beranda atau pilih tanggal lain.',
-            ], 422);
-        }
-
         $photoPath = null;
         if ($request->hasFile('photo')) {
             $photoPath = $request->file('photo')->store('daily_logs', 'public');
