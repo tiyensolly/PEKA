@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../models/daily_log_model.dart';
 import '../services/api_service.dart';
 import '../widgets/stress_face.dart';
+import 'camera_capture_screen.dart';
 
 class NoteFormScreen extends StatefulWidget {
   final int initialStressLevel;
@@ -166,6 +167,20 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
     if (chosen != null) {
       setState(() => _stressLevel = chosen);
     }
+  }
+
+  Future<void> _openCamera() async {
+    final file = await Navigator.push<XFile?>(
+      context,
+      MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    setState(() {
+      _pickedPhoto = file;
+      _pickedPhotoBytes = bytes;
+      _removeExistingPhoto = false;
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -543,7 +558,7 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _pickImage(ImageSource.camera),
+                          onPressed: _openCamera,
                           style: OutlinedButton.styleFrom(
                             backgroundColor: PekaColors.krim,
                             foregroundColor: PekaColors.cokelat,
